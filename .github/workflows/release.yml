@@ -30,11 +30,11 @@ jobs:
       - name: Get zarf and kind, and check their checksums
         run: |
           mkdir -p bin && cd bin
-          curl -fsSLO "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/checksums.txt"
-          curl -fsSL -o zarf-linux "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/zarf_${ZARF_VERSION}_Linux_amd64"
+          curl -fsSL --retry 5 --retry-all-errors -O "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/checksums.txt"
+          curl -fsSL --retry 5 --retry-all-errors -o zarf-linux "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/zarf_${ZARF_VERSION}_Linux_amd64"
           grep " zarf_${ZARF_VERSION}_Linux_amd64$" checksums.txt | sed "s/zarf_${ZARF_VERSION}_Linux_amd64/zarf-linux/" | sha256sum -c -
-          curl -fsSL -o kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
-          echo "$(curl -fsSL "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64.sha256sum" | cut -d' ' -f1)  kind" | sha256sum -c -
+          curl -fsSL --retry 5 --retry-all-errors -o kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "$(curl -fsSL --retry 5 --retry-all-errors "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64.sha256sum" | cut -d' ' -f1)  kind" | sha256sum -c -
           chmod +x zarf-linux kind
           sudo ln -sf "$PWD/zarf-linux" /usr/local/bin/zarf
           sudo ln -sf "$PWD/kind" /usr/local/bin/kind
