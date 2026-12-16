@@ -33,3 +33,7 @@ See [REPRODUCE.md](REPRODUCE.md).
 ## Never share
 
 `keys/` holds the private key and its password. `.gitignore` excludes it.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
