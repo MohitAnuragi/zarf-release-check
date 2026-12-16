@@ -1,0 +1,87 @@
+# Builds the package, signs it with no private key (keyless), and then checks it
+# the way a user would: offline, against changed copies, and by deploying it to
+# a Kubernetes cluster with signature checking switched on.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # keyless signing: the signer is this workflow, not a person
+    env:
+      ZARF_VERSION: v1.1.0
+      KIND_VERSION: v0.33.0
+      PKG: zarf-package-hello-release-amd64-0.1.0.tar.zst
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get zarf and kind, and check their checksums
+        run: |
+          mkdir -p bin && cd bin
+          curl -fsSLO "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/checksums.txt"
+          curl -fsSL -o zarf-linux "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/zarf_${ZARF_VERSION}_Linux_amd64"
+          grep " zarf_${ZARF_VERSION}_Linux_amd64$" checksums.txt | sed "s/zarf_${ZARF_VERSION}_Linux_amd64/zarf-linux/" | sha256sum -c -
+          curl -fsSL -o kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "$(curl -fsSL "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64.sha256sum" | cut -d' ' -f1)  kind" | sha256sum -c -
+          chmod +x zarf-linux kind
+          sudo ln -sf "$PWD/zarf-linux" /usr/local/bin/zarf
+          sudo ln -sf "$PWD/kind" /usr/local/bin/kind
+
+      - name: Build the package
+        run: zarf package create package --confirm
+
+      - name: Sign it keyless (Sigstore, through this workflow's identity)
+        run: zarf package sign "$PKG" --keyless --confirm
+
+      - name: Verify it online
+        run: zarf package verify "$PKG" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER"
+
+      - name: Verify it with no network
+        run: NET=none ./tools.sh zarf package verify "$PKG" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER"
+
+      - name: A different signer identity must fail
+        run: |
+          if zarf package verify "$PKG" --certificate-identity "https://github.com/someone-else/repo/.github/workflows/release.yml@refs/heads/main" --certificate-oidc-issuer "$ISSUER"; then
+            echo "::error::verification passed for the wrong identity"; exit 1
+          fi
+
+      - name: Changed copies must fail at every layer, with no network
+        run: |
+          NET=none VERIFY_ARGS="--certificate-identity $IDENTITY --certificate-oidc-issuer $ISSUER" ./tamper-test.sh | tee tamper.txt
+          test "$(grep -c '^exit code: 1$' tamper.txt)" -eq 3
+
+      - name: Create a kind cluster and set up Zarf in it
+        run: |
+          kind create cluster --name zarf-test --wait 120s
+          zarf tools download-init
+          zarf init --confirm
+
+      - name: Deploy, refusing anything not signed by this workflow
+        run: zarf package deploy "$PKG" --verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" --confirm
+
+      - name: Check the page is served
+        run: |
+          kubectl -n hello-release rollout status deployment/hello --timeout=120s
+          kubectl -n hello-release port-forward service/hello 8080:8080 &
+          sleep 5
+          curl -fsS http://127.0.0.1:8080/ | tee page.html
+          grep -q "This page came from a signed Zarf package." page.html
+
+      - name: Keep the signed package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-package
+          path: ${{ env.PKG }}
+          retention-days: 30

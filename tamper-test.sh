@@ -3,7 +3,10 @@
 # each time, and checks that "zarf package verify" still refuses it offline.
 set -uo pipefail
 cd "$(dirname "$0")"
-P=zarf-package-hello-release-amd64-0.1.0.tar.zst
+P="${PKG:-zarf-package-hello-release-amd64-0.1.0.tar.zst}"
+# How to check the signature: a public key by default, or a signer identity
+# (keyless) when VERIFY_ARGS is set.
+VERIFY="${VERIFY_ARGS:---key keys/cosign.pub}"
 S='s/\x1b\[[0-9;]*m//g'
 build() {  # $1 = level
   rm -rf tampered work-tar && ./tools.sh zarf tools archiver decompress "$P" tampered >/dev/null 2>&1
@@ -25,6 +28,6 @@ build() {  # $1 = level
 for level in 1 2 3; do
   build $level
   echo "--- level $level"
-  ./tools.sh zarf package verify "tampered-$level.tar.zst" --key keys/cosign.pub 2>&1 | sed "$S" | grep -E 'ERR|PASSED|SUCCESS'
+  ./tools.sh zarf package verify "tampered-$level.tar.zst" $VERIFY 2>&1 | sed "$S" | grep -E 'ERR|PASSED|SUCCESS'
   echo "exit code: ${PIPESTATUS[0]}"
 done
