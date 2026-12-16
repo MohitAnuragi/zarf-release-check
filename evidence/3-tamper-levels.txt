@@ -1,0 +1,9 @@
+--- level 1
+2026-12-13 06:42:55 ERR package verification failed: expected sha256 of /tmp/zarf-955143595/components/web.tar to be d02b1ff8e07aa5467f4dd361a988bc701f085aa6f8b7aa10521b8e33321a4598, found 0f0a9412577b619994f2cd184efbbabfa060c8810ec0c2ed85faaf2492c3db7c
+exit code: 1
+--- level 2
+2026-12-13 06:43:17 ERR package verification failed: expected sha256 of /tmp/zarf-2630192284/checksums.txt to be 3d04825d38fb563c7e0173e5fd939320b6557927f743f2c30737890f83792be4, found 143789dbbaaaba847330b83e37906ac8172c140f13560d343965e0bd1f333b6b
+exit code: 1
+--- level 3
+2026-12-13 06:43:40 ERR package verification failed: signature verification failed: failed to verify signature: could not verify message: invalid signature when validating ASN.1 encoded signature
+exit code: 1

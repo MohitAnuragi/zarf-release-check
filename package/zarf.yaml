@@ -1,0 +1,20 @@
+# A Zarf package lists everything the app needs, so it can be installed with no internet.
+apiVersion: zarf.dev/v1beta1
+kind: ZarfPackageConfig
+metadata:
+  name: hello-release
+  version: 0.1.0
+  description: A small web page used to test package signing and offline checks
+
+components:
+  - name: web
+    description: One web server that shows one page
+    manifests:
+      - name: web
+        namespace: hello-release
+        files:
+          - manifests/web.yaml
+    # Zarf copies this image into the package when it is built.
+    # The digest (sha256:...) pins the exact image, so a changed tag can't swap it.
+    images:
+      - name: docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6

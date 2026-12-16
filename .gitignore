@@ -1,0 +1,12 @@
+# Private signing key: never commit or upload
+*.key
+cosign.key
+# Tools, built packages and downloads
+bin/
+*.tar.zst
+*.exe
+downloads/
+tampered/
+keys/
+.home/
+guac-test/downloads/

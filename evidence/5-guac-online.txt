@@ -1,0 +1,3 @@
+$ cosign verify-blob --bundle guac-test/downloads/guac_checksums.txt.bundle --certificate-identity https://github.com/guacsec/guac/.github/workflows/release.yaml@refs/tags/v1.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com guac-test/downloads/guac_checksums.txt
+Verified OK
+exit code: 0

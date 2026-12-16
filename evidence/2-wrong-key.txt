@@ -1,0 +1,4 @@
+$ ./tools.sh zarf package verify zarf-package-hello-release-amd64-0.1.0.tar.zst --key keys/other/cosign.pub
+2026-12-13 06:41:59 INF verifying package source=zarf-package-hello-release-amd64-0.1.0.tar.zst
+2026-12-13 06:42:00 ERR package verification failed: signature verification failed: failed to verify signature: could not verify message: invalid signature when validating ASN.1 encoded signature
+exit code: 1

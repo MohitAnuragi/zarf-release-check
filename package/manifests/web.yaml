@@ -1,0 +1,52 @@
+# The page itself
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-page
+data:
+  index.html: |
+    <!doctype html>
+    <title>hello-release</title>
+    <h1>This page came from a signed Zarf package.</h1>
+---
+# Deployment: keeps one copy (pod) of the web server running
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: web
+          image: docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: page
+          configMap:
+            name: hello-page
+---
+# Service: a fixed address for the pod. The label enables "zarf connect hello".
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+  labels:
+    zarf.dev/connect-name: hello
+spec:
+  selector:
+    app: hello
+  ports:
+    - port: 8080
+      targetPort: 8080
